@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gopi Friends Group - Online Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f0f2f5; padding: 10px; margin: 0; }
+        .container { max-width: 650px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #1a73e8; margin-bottom: 20px; }
+        
+        .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #e8f0fe; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+        select { padding: 12px; border-radius: 8px; border: 1px solid #1a73e8; font-weight: bold; width: 100%; font-size: 16px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background-color: #1a73e8; color: white; padding: 12px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        
+        input[type="number"] { width: 90%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; text-align: center; font-size: 16px; }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; position: sticky; bottom: 0; background: white; padding: 15px 0; border-top: 2px solid #eee; }
+        .btn { flex: 1; padding: 15px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; color: white; font-size: 16px; transition: 0.3s; }
+        .btn-view { background: #1a73e8; }
+        .btn-save { background: #34a853; }
+        .btn:active { transform: scale(0.98); }
+        
+        #loadingMsg { text-align: center; font-weight: bold; color: #1a73e8; margin-bottom: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>நண்பர்கள் ஆன்லைன் கணக்கு</h2>
+    <div id="loadingMsg">காத்திருக்கவும்...</div>
+
+    <div class="setup-grid">
+        <select id="yearSelect">
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+            <option value="2027">2027</option>
+        </select>
+        <select id="monthSelect">
+            <option value="January">ஜனவரி</option>
+            <option value="February">பிப்ரவரி</option>
+            <option value="March">மார்ச்</option>
+            <option value="April" selected>ஏப்ரல்</option>
+            <option value="May">மே</option>
+            <option value="June">ஜூன்</option>
+            <option value="July">ஜூலை</option>
+            <option value="August">ஆகஸ்ட்</option>
+            <option value="September">செப்டம்பர்</option>
+            <option value="October">அக்டோபர்</option>
+            <option value="November">நவம்பர்</option>
+            <option value="December">டிசம்பர்</option>
+        </select>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>எண்</th>
+                <th>பெயர்</th>
+                <th>தொகை (₹)</th>
+            </tr>
+        </thead>
+        <tbody id="memberList"></tbody>
+    </table>
+
+    <div class="btn-group">
+        <button class="btn btn-view" onclick="fetchFromCloud()">View Data</button>
+        <button class="btn btn-save" onclick="saveToCloud()">Save Data</button>
+    </div>
+</div>
+
+<script>
+    // உங்கள் புதிய URL இங்கே இணைக்கப்பட்டுள்ளது
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbyAxO1RgHwP63lzXDLdg0t6chbcBwKUm6X7GDEADs6W48ML8C5UWskraQu8iBq9L-Y/exec';
+
+    const members = [
+        "Saikumar", "Livin", "Gopikrishnan", "Ajithkumar", "Divakaran", 
+        "Theena", "Thillai", "Bala", "Karthi", "Manoj", 
+        "Harisakar", "Pravin", "Guna", "Rajkumar", "Jegan", 
+        "Ajay", "Vimal", "Muneesh", "Gopi", "Rihan",
+        "Nithis", "Ragul", "Sanjay", "Dinensh", "Yuthar"
+    ];
+
+    function init() {
+        const table = document.getElementById('memberList');
+        members.forEach((name, i) => {
+            table.innerHTML += `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${name}</strong></td>
+                    <td><input type="number" id="val-${i}" value="0"></td>
+                </tr>
+            `;
+        });
+    }
+
+    // ஆன்லைனில் இருந்து தகவல்களைப் பெறுதல்
+    async function fetchFromCloud() {
+        const loader = document.getElementById('loadingMsg');
+        const month = document.getElementById('monthSelect').value;
+        const year = document.getElementById('yearSelect').value;
+        const key = `${month}_${year}`;
+
+        loader.style.display = 'block';
+        loader.innerText = month + " கணக்கு தேடப்படுகிறது...";
+
+        try {
+            const response = await fetch(`${scriptURL}?month=${key}`);
+            const data = await response.json();
+            
+            if (data.error) {
+                alert("இந்த மாதத்திற்கு இன்னும் டேட்டா சேமிக்கப்படவில்லை!");
+                members.forEach((_, i) => document.getElementById(`val-${i}`).value = 0);
+            } else {
+                members.forEach((name, i) => {
+                    document.getElementById(`val-${i}`).value = data[name] || 0;
+                });
+                alert(month + " மாத விவரங்கள் வெற்றிகரமாகப் பெறப்பட்டன!");
+            }
+        } catch (e) {
+            alert("பிழை: " + e.message);
+        } finally {
+            loader.style.display = 'none';
+        }
+    }
+
+    // ஆன்லைனில் தகவல்களைச் சேமித்தல்
+    async function saveToCloud() {
+        const loader = document.getElementById('loadingMsg');
+        const year = document.getElementById('yearSelect').value;
+        const month = document.getElementById('monthSelect').value;
+        const key = `${month}_${year}`;
+        
+        const records = {};
+        members.forEach((name, i) => {
+            records[name] = document.getElementById(`val-${i}`).value || 0;
+        });
+
+        loader.style.display = 'block';
+        loader.innerText = "ஆன்லைனில் சேமிக்கப்படுகிறது...";
+
+        try {
+            await fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({ key: key, records: records })
+            });
+            alert(month + " " + year + " விவரங்கள் பத்திரமாகச் சேமிக்கப்பட்டன!");
+        } catch (e) {
+            alert("பிழை: " + e.message);
+        } finally {
+            loader.style.display = 'none';
+        }
+    }
+
+    init();
+</script>
+
+</body>
+</html>
